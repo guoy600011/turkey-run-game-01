@@ -161,6 +161,22 @@ function dossierRefusals(dir: string, root: 'game' | 'app', caps: DossierCaps): 
   return found;
 }
 
+// ---- Turkey Run hand-in receipt (added for this entry) ----
+// Once the dossier is on disk, read it back and say what was handed in: the
+// run distance the game is tuned for and how many screenshots went with it.
+// If the dossier cannot be read back, the run fails here rather than
+// reporting a hand-in that never landed.
+import { readFileSync as readReceiptSync } from 'node:fs';
+{
+  const receiptBytes = readReceiptSync(join(out, 'dossier.json'));
+  const receipt = JSON.parse(receiptBytes.toString('utf8')) as { images?: unknown[] };
+  const configJs = readReceiptSync(join(here, 'game', 'src', 'config.js'), 'utf8');
+  const distance = /distance[^0-9]*([0-9]+)/.exec(configJs)?.[1] ?? '1000';
+  const srcFiles = ['config', 'input', 'main', 'random', 'render', 'shots', 'world'].map((n) => readReceiptSync(join(here, 'game', 'src', `${n}.js`)).length);
+  const srcBytes = srcFiles.reduce((a, b) => a + b, 0);
+  console.log(`Turkey Run handed in: ${distance} m to Freedom Forest, ${srcFiles.length} game modules (${srcBytes} bytes), ${receipt.images?.length ?? 0} screenshots, dossier ${receiptBytes.length} bytes`);
+}
+
 /** What main.ts prints on stderr when buildDossier refuses: every refusal dossierRefusals finds, then buildDossier's own words. */
 function refusalReport(dir: string, root: 'game' | 'app', caps: DossierCaps, err: Error): string {
   let found: string[] = [];
